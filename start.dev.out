@@ -1,0 +1,104 @@
+
+[1m── Pre-flight checks [0m
+[2m────────────────────────────────────────────────────────[0m
+[0;32m[OK][0m    System tools: python3, node, npm, curl, lsof — all present
+[0;32m[OK][0m    Python 3.9 ≥ 3.9
+[0;32m[OK][0m    Node.js v23.11.0 ≥ 18
+[0;32m[OK][0m    Backend source files present
+[0;32m[OK][0m    Frontend source files present
+
+[1m── Port availability [0m
+[2m────────────────────────────────────────────────────────[0m
+[1;33m[WARN][0m  Port 5173 already in use by PID(s): 15866 — killing…
+[0;32m[OK][0m    Port 5173 is now free.
+[0;32m[OK][0m    Ports 8000 (backend) and 5173 (frontend) are free
+
+[1m── Backend — Python virtualenv [0m
+[2m────────────────────────────────────────────────────────[0m
+[0;32m[OK][0m    Virtualenv already exists
+
+[1m── Backend — Installing/verifying Python dependencies [0m
+[2m────────────────────────────────────────────────────────[0m
+WARNING: You are using pip version 21.2.4; however, version 26.0.1 is available.
+You should consider upgrading via the '/Users/parthsingh/Documents/Lead-generation/backend/.venv/bin/python3 -m pip install --upgrade pip' command.
+[0;32m[OK][0m    All required Python packages importable
+[0;36m[INFO][0m  Validating backend module imports…
+OK
+[0;32m[OK][0m    Backend module imports validated
+
+[1m── Frontend — Installing/verifying Node dependencies [0m
+[2m────────────────────────────────────────────────────────[0m
+[0;32m[OK][0m    @cloudscape-design/components present
+[0;32m[OK][0m    .env has VITE_API_URL
+
+[1m── Starting FastAPI backend (port 8000) [0m
+[2m────────────────────────────────────────────────────────[0m
+        Waiting for FastAPI  ready ✓
+[0;32m[OK][0m    Backend running — PID 16214
+
+[1m── Starting Vite frontend (port 5173) [0m
+[2m────────────────────────────────────────────────────────[0m
+        Waiting for Vite  ready ✓
+[0;32m[OK][0m    Frontend running — PID 16220
+
+[1m── Running API smoke tests [0m
+[2m────────────────────────────────────────────────────────[0m
+
+[0;36m[INFO][0m  Health & root
+  [GET /health returns 200]                           [0;32mPASS[0m — HTTP 200
+  [GET / returns 200]                                 [0;32mPASS[0m — HTTP 200
+
+[0;36m[INFO][0m  POST /calculate — valid inputs
+  [Valid calculate returns 200]                       [0;32mPASS[0m — HTTP 200
+  [  Response has 'label' field]                      [0;32mPASS[0m — label == "High"
+  [  Success rate >= 70 (High profile)]               [0;32mPASS[0m — success_rate (84.5) >= 70
+
+[0;36m[INFO][0m  POST /calculate — weak profile
+  [Weak profile returns 200]                          [0;32mPASS[0m — HTTP 200
+Weak profile label=Low score=27.0 — OK
+
+[0;36m[INFO][0m  POST /calculate — validation errors
+  [Missing fields → 422]                            [0;32mPASS[0m — HTTP 422
+  [Bad education value → 422]                       [0;32mPASS[0m — HTTP 422
+  [Negative experience → 422]                       [0;32mPASS[0m — HTTP 422
+  [Experience > 40 → 422]                           [0;32mPASS[0m — HTTP 422
+  [Negative salary → 422]                           [0;32mPASS[0m — HTTP 422
+
+[0;36m[INFO][0m  POST /submit-lead
+  [Valid lead submission returns 200]                 [0;31mFAIL[0m — expected HTTP 200, got 500
+         Body: {"success_rate":27.0,"label":"Low","suggested_salary_min":77000,"suggested_salary_max":93000,"key_factors":["Higher education credentials would improve your profile","Limited experience may require stronger employer sponsorship support","Consider roles in high-demand regions for better success rates
+  [  Response has 'message' field]                    [0;31mFAIL[0m — message expected "Thank you! Your personalised report is ready.", got "MISSING"
+  [Duplicate email upserts (200)]                     [0;31mFAIL[0m — expected HTTP 200, got 500
+         Body: {"success_rate":27.0,"label":"Low","suggested_salary_min":77000,"suggested_salary_max":93000,"key_factors":["Higher education credentials would improve your profile","Limited experience may require stronger employer sponsorship support","Consider roles in high-demand regions for better success rates
+  [Bad email → 422]                                 [0;32mPASS[0m — HTTP 422
+  [Name too short → 422]                            [0;32mPASS[0m — HTTP 422
+  [Bad nested inputs → 422]                         [0;32mPASS[0m — HTTP 422
+
+[0;36m[INFO][0m  GET /admin/leads
+  [Admin leads returns 200]                           [0;31mFAIL[0m — expected HTTP 200, got 500
+         Body: {"success_rate":27.0,"label":"Low","suggested_salary_min":77000,"suggested_salary_max":93000,"key_factors":["Higher education credentials would improve your profile","Limited experience may require stronger employer sponsorship support","Consider roles in high-demand regions for better success rates
+Traceback (most recent call last):
+  File "<string>", line 7, in <module>
+AssertionError: expected at least 1 lead, got 0
+           [0;31mFAIL[0m — admin leads response malformed
+
+[0;36m[INFO][0m  Score range sanity
+  [0;32mScore range sanity (16 combos)[0m — all within 0–100
+[2m────────────────────────────────────────────────────────[0m
+
+[0;31m[1m  ✗ 5/36 tests FAILED[0m
+[1;33m  Check the output above for details on each failure.[0m
+[2m────────────────────────────────────────────────────────[0m
+
+[1m[0;32m  Dev environment is live![0m
+
+  [0;36mFrontend[0m   →  http://localhost:5173
+  [0;36mBackend[0m    →  http://localhost:8000
+  [0;36mAPI Docs[0m   →  http://localhost:8000/docs
+  [0;36mAdmin[0m      →  http://localhost:8000/admin/leads
+
+  Backend log:  [2m/Users/parthsingh/Documents/Lead-generation/.be.log[0m
+  Frontend log: [2m/Users/parthsingh/Documents/Lead-generation/.fe.log[0m
+
+  [2mPress Ctrl+C to stop both servers.[0m
+
