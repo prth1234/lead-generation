@@ -68,7 +68,20 @@ Lead-generation/
 
 # Setup Instructions
 
-## Prerequisites
+## Quick Start (Recommended)
+
+You can launch the entire stack using the provided automated runner script. This will set up your virtual environments, install all dependencies, start both servers concurrently, and run automated health checks:
+
+```bash
+chmod +x start.dev.sh
+./start.dev.sh
+```
+
+---
+
+## Manual Setup
+
+### Prerequisites
 
 - Python 3.9 or later  
 - Node.js 18 or later  

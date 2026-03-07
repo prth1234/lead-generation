@@ -160,6 +160,7 @@ export default function App() {
             <SpaceBetween size="l">
               {apiError && (
                 <Alert
+                  key="alert-error"
                   type="error"
                   header="Backend Connection Error"
                   dismissible
@@ -170,11 +171,12 @@ export default function App() {
               )}
 
               {step === 'form' && (
-                <CalculatorForm onSubmit={handleCalculate} loading={calcLoading} />
+                <CalculatorForm key="calc-form" onSubmit={handleCalculate} loading={calcLoading} />
               )}
 
               {step === 'results' && result && (
                 <ResultsDashboard
+                  key="results-dash"
                   result={result}
                   formInputs={formInputs}
                   leadName={leadName}
@@ -184,7 +186,7 @@ export default function App() {
 
               {/* Show form in background when gate is open */}
               {step === 'gate' && (
-                <Box color="text-status-inactive">
+                <Box key="gate-box" color="text-status-inactive">
                   <CalculatorForm onSubmit={handleCalculate} loading={false} />
                 </Box>
               )}
