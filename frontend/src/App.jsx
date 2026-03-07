@@ -55,7 +55,11 @@ export default function App() {
   const handleLeadSubmit = async ({ name, email, company_name, phone }) => {
     setLeadLoading(true);
     try {
-      const data = await submitLead({ name, email, company_name, phone, inputs: formInputs });
+      const wait = (ms) => new Promise(res => setTimeout(res, ms));
+      const [data] = await Promise.all([
+        submitLead({ name, email, company_name, phone, inputs: formInputs }),
+        wait(3000) // progressive step pattern duration
+      ]);
       setResult(data.result);
       setLeadName(name);
       setStep('results');

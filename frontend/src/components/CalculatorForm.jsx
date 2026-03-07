@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import Form from '@cloudscape-design/components/form';
+import Wizard from '@cloudscape-design/components/wizard';
 import SpaceBetween from '@cloudscape-design/components/space-between';
 import Button from '@cloudscape-design/components/button';
 import FormField from '@cloudscape-design/components/form-field';
@@ -84,10 +84,44 @@ export default function CalculatorForm({ onSubmit, loading }) {
   const [values, setValues] = useState(defaultState);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
+  const [activeStepIndex, setActiveStepIndex] = useState(0);
 
   const set = (key) => (val) => setValues((prev) => ({ ...prev, [key]: val }));
 
-  const handleSubmit = () => {
+  const handleNavigate = (e) => {
+    const { requestedStepIndex } = e.detail;
+    if (requestedStepIndex > activeStepIndex) {
+      const errs = validate(values);
+      const step0Fields = ['current_salary', 'target_salary', 'years_of_experience', 'education_level', 'job_role', 'location', 'employer_size'];
+      const step1Fields = ['annual_h1b_volume', 'attorney_fee_per_petition', 'total_employees', 'h1b_employees'];
+      
+      let currentFields = [];
+      if (activeStepIndex === 0) currentFields = step0Fields;
+      if (activeStepIndex === 1) currentFields = step1Fields;
+      
+      // Check if there are any errors in the current step fields
+      const stepErrors = {};
+      let hasErrors = false;
+      currentFields.forEach(field => {
+        if (errs[field]) {
+          stepErrors[field] = errs[field];
+          hasErrors = true;
+        }
+      });
+      
+      if (hasErrors) {
+         setErrors(prev => ({ ...prev, ...stepErrors }));
+         setFormError('Please fix the errors below before continuing.');
+         return; // Block navigation
+      } else {
+         setErrors({});
+         setFormError('');
+      }
+    }
+    setActiveStepIndex(requestedStepIndex);
+  };
+
+  const handleCalculateSubmit = () => {
     const errs = validate(values);
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
@@ -114,284 +148,240 @@ export default function CalculatorForm({ onSubmit, loading }) {
   };
 
   return (
-    <Form
+    <Wizard
+      i18nStrings={{
+        stepNumberLabel: stepNumber => `Step ${stepNumber}`,
+        collapsedStepsLabel: (stepNumber, stepsCount) => `Step ${stepNumber} of ${stepsCount}`,
+        skipToButtonLabel: (step, stepNumber) => `Skip to ${step.title}`,
+        navigationAriaLabel: "Steps",
+        cancelButton: "Cancel",
+        previousButton: "Previous",
+        nextButton: "Next",
+        optional: "optional"
+      }}
+      onNavigate={handleNavigate}
+      activeStepIndex={activeStepIndex}
+      onSubmit={handleCalculateSubmit}
+      isLoadingNextStep={loading}
+      submitButtonText="Calculate My Chances"
+      steps={[
+        {
+          title: "Professional Profile",
+          description: "Salary must meet USCIS prevailing wage requirements, while education & location influence classification logic.",
+          errorText: formError,
+          content: (
+            <SpaceBetween size="l">
+              <Container header={<Header variant="h2">Salary Information</Header>}>
+                <ColumnLayout columns={2} variant="text-grid">
+                  <FormField
+                    label="Current Annual Salary (USD)"
+                    errorText={errors.current_salary}
+                  >
+                    <Input
+                      type="number"
+                      value={values.current_salary}
+                      onChange={({ detail }) => set('current_salary')(detail.value)}
+                      placeholder="e.g. 95000"
+                      inputMode="numeric"
+                    />
+                  </FormField>
 
-      errorText={formError}
-      actions={
-        <SpaceBetween direction="horizontal" size="xs">
-          <Button
-            id="calculate-btn"
-            variant="primary"
-            loading={loading}
-            onClick={handleSubmit}
-            iconName="search"
-          >
-            {loading ? 'Calculating…' : 'Calculate My Chances'}
-          </Button>
-        </SpaceBetween>
-      }
-    >
-      <SpaceBetween size="l">
-        {/* Salary Information */}
-        <Container
-          header={
-            <Header
-              variant="h2"
-              description="Salary must meet USCIS prevailing wage requirements."
-            >
-              Salary Information
-            </Header>
-          }
-        >
-          <ColumnLayout columns={2} variant="text-grid">
-            <FormField
-              label="Current Annual Salary (USD)"
-              errorText={errors.current_salary}
-              id="field-current-salary"
-            >
-              <Input
-                id="input-current-salary"
-                type="number"
-                value={values.current_salary}
-                onChange={({ detail }) => set('current_salary')(detail.value)}
-                placeholder="e.g. 95000"
-                inputMode="numeric"
-              />
-            </FormField>
+                  <FormField
+                    label="Target Annual Salary (USD)"
+                    description="The salary your employer will sponsor."
+                    errorText={errors.target_salary}
+                  >
+                    <Input
+                      type="number"
+                      value={values.target_salary}
+                      onChange={({ detail }) => set('target_salary')(detail.value)}
+                      placeholder="e.g. 120000"
+                      inputMode="numeric"
+                    />
+                  </FormField>
+                </ColumnLayout>
+              </Container>
 
-            <FormField
-              label="Target Annual Salary (USD)"
-              description="The salary your employer will sponsor."
-              errorText={errors.target_salary}
-              id="field-target-salary"
-            >
-              <Input
-                id="input-target-salary"
-                type="number"
-                value={values.target_salary}
-                onChange={({ detail }) => set('target_salary')(detail.value)}
-                placeholder="e.g. 120000"
-                inputMode="numeric"
-              />
-            </FormField>
-          </ColumnLayout>
-        </Container>
+              <Container header={<Header variant="h2">Professional Background</Header>}>
+                <SpaceBetween size="m">
+                  <ColumnLayout columns={2} variant="text-grid">
+                    <FormField
+                      label="Highest Education Level"
+                      errorText={errors.education_level}
+                    >
+                      <Select
+                        selectedOption={values.education_level}
+                        onChange={({ detail }) => set('education_level')(detail.selectedOption)}
+                        options={EDUCATION_OPTIONS}
+                        placeholder="Select education level"
+                      />
+                    </FormField>
 
-        {/* Background */}
-        <Container
-          header={
-            <Header
-              variant="h2"
-              description="Education and experience strongly influence H1B specialty occupation classification."
+                    <FormField
+                      label="Years of Experience"
+                      errorText={errors.years_of_experience}
+                    >
+                      <Input
+                        type="number"
+                        value={values.years_of_experience}
+                        onChange={({ detail }) => set('years_of_experience')(detail.value)}
+                        placeholder="e.g. 5"
+                        inputMode="numeric"
+                      />
+                    </FormField>
+                  </ColumnLayout>
+
+                  <FormField
+                    label="Job Role / Specialty"
+                    errorText={errors.job_role}
+                  >
+                    <Select
+                      selectedOption={values.job_role}
+                      onChange={({ detail }) => set('job_role')(detail.selectedOption)}
+                      options={ROLE_OPTIONS}
+                      placeholder="Select your job role"
+                    />
+                  </FormField>
+                </SpaceBetween>
+              </Container>
+
+              <Container header={<Header variant="h2">Employer & Location</Header>}>
+                <ColumnLayout columns={2} variant="text-grid">
+                  <FormField
+                    label="Target Work Location"
+                    errorText={errors.location}
+                  >
+                    <Select
+                      selectedOption={values.location}
+                      onChange={({ detail }) => set('location')(detail.selectedOption)}
+                      options={LOCATION_OPTIONS}
+                      placeholder="Select location"
+                    />
+                  </FormField>
+
+                  <FormField
+                    label="Employer Size"
+                    errorText={errors.employer_size}
+                  >
+                    <Select
+                      selectedOption={values.employer_size}
+                      onChange={({ detail }) => set('employer_size')(detail.selectedOption)}
+                      options={EMPLOYER_OPTIONS}
+                      placeholder="Select employer size"
+                    />
+                  </FormField>
+                </ColumnLayout>
+              </Container>
+            </SpaceBetween>
+          )
+        },
+        {
+          title: "Company Dependency",
+          description: "Calculate potential cost savings and compliance metrics.",
+          errorText: formError,
+          content: (
+            <Container
+              header={<Header variant="h2">Company Size & H-1B Dependency</Header>}
             >
-              Professional Background
-            </Header>
-          }
-        >
-          <SpaceBetween size="m">
-            <ColumnLayout columns={2} variant="text-grid">
-              <FormField
-                label="Highest Education Level"
-                errorText={errors.education_level}
-                id="field-education"
+              <SpaceBetween size="m">
+                <ColumnLayout columns={2} variant="text-grid">
+                  <FormField
+                    label="Annual H-1B Petition Volume"
+                    errorText={errors.annual_h1b_volume}
+                  >
+                    <Input
+                      type="number"
+                      value={values.annual_h1b_volume}
+                      onChange={({ detail }) => set('annual_h1b_volume')(detail.value)}
+                      placeholder="e.g. 50"
+                      inputMode="numeric"
+                    />
+                  </FormField>
+                  <FormField
+                    label="Average Attorney Cost Per Petition (USD)"
+                    errorText={errors.attorney_fee_per_petition}
+                  >
+                    <Input
+                      type="number"
+                      value={values.attorney_fee_per_petition}
+                      onChange={({ detail }) => set('attorney_fee_per_petition')(detail.value)}
+                      placeholder="e.g. 1500"
+                      inputMode="numeric"
+                    />
+                  </FormField>
+                </ColumnLayout>
+                <ColumnLayout columns={2} variant="text-grid">
+                  <FormField
+                    label="Total Full-Time Employees"
+                    errorText={errors.total_employees}
+                  >
+                    <Input
+                      type="number"
+                      value={values.total_employees}
+                      onChange={({ detail }) => set('total_employees')(detail.value)}
+                      placeholder="e.g. 200"
+                      inputMode="numeric"
+                    />
+                  </FormField>
+                  <FormField
+                    label="Current H-1B Employees"
+                    errorText={errors.h1b_employees}
+                  >
+                    <Input
+                      type="number"
+                      value={values.h1b_employees}
+                      onChange={({ detail }) => set('h1b_employees')(detail.value)}
+                      placeholder="e.g. 40"
+                      inputMode="numeric"
+                    />
+                  </FormField>
+                </ColumnLayout>
+                <FormField
+                  label="Include Premium Processing?"
+                  description="Calculate $2,805 per petition for 15 calendar day processing."
+                >
+                  <Toggle
+                    checked={values.premium_processing}
+                    onChange={({ detail }) => set('premium_processing')(detail.checked)}
+                  >
+                    {values.premium_processing ? 'Yes, include premium processing' : 'No premium processing'}
+                  </Toggle>
+                </FormField>
+              </SpaceBetween>
+            </Container>
+          )
+        },
+        {
+          title: "Visa History & Review",
+          description: "Cap-exempt transfers are significantly faster and bypass the lottery.",
+          content: (
+            <SpaceBetween size="l">
+              <Container
+                header={<Header variant="h2">Prior Visa Status</Header>}
               >
-                <Select
-                  id="select-education"
-                  selectedOption={values.education_level}
-                  onChange={({ detail }) => set('education_level')(detail.selectedOption)}
-                  options={EDUCATION_OPTIONS}
-                  placeholder="Select education level"
-                />
-              </FormField>
+                <FormField
+                  label="Prior H1B Status"
+                  description="Have you previously held H-1B status?"
+                >
+                  <Toggle
+                    checked={values.prior_h1b}
+                    onChange={({ detail }) => set('prior_h1b')(detail.checked)}
+                  >
+                    {values.prior_h1b
+                      ? <StatusIndicator type="success">I have held an H1B before</StatusIndicator>
+                      : 'I have not held an H1B before'}
+                  </Toggle>
+                </FormField>
+              </Container>
 
-              <FormField
-                label="Years of Experience"
-                errorText={errors.years_of_experience}
-                id="field-experience"
-              >
-                <Input
-                  id="input-experience"
-                  type="number"
-                  value={values.years_of_experience}
-                  onChange={({ detail }) => set('years_of_experience')(detail.value)}
-                  placeholder="e.g. 5"
-                  inputMode="numeric"
-                />
-              </FormField>
-            </ColumnLayout>
-
-            <FormField
-              label="Job Role / Specialty"
-              errorText={errors.job_role}
-              id="field-role"
-            >
-              <Select
-                id="select-role"
-                selectedOption={values.job_role}
-                onChange={({ detail }) => set('job_role')(detail.selectedOption)}
-                options={ROLE_OPTIONS}
-                placeholder="Select your job role"
-              />
-            </FormField>
-          </SpaceBetween>
-        </Container>
-
-        {/* Employer & Location */}
-        <Container
-          header={
-            <Header
-              variant="h2"
-              description="Location and employer type affect lottery selection and petition acceptance rates."
-            >
-              Employer & Location
-            </Header>
-          }
-        >
-          <ColumnLayout columns={2} variant="text-grid">
-            <FormField
-              label="Target Work Location"
-              errorText={errors.location}
-              id="field-location"
-            >
-              <Select
-                id="select-location"
-                selectedOption={values.location}
-                onChange={({ detail }) => set('location')(detail.selectedOption)}
-                options={LOCATION_OPTIONS}
-                placeholder="Select location"
-              />
-            </FormField>
-
-            <FormField
-              label="Employer Size"
-              errorText={errors.employer_size}
-              id="field-employer"
-            >
-              <Select
-                id="select-employer"
-                selectedOption={values.employer_size}
-                onChange={({ detail }) => set('employer_size')(detail.selectedOption)}
-                options={EMPLOYER_OPTIONS}
-                placeholder="Select employer size"
-              />
-            </FormField>
-          </ColumnLayout>
-        </Container>
-
-        {/* Corporate & H-1B Dependency */}
-        <Container
-          header={
-            <Header
-              variant="h2"
-              description="Calculate potential cost savings and compliance metrics."
-            >
-              Company Size & H-1B Dependency
-            </Header>
-          }
-        >
-          <SpaceBetween size="m">
-            <ColumnLayout columns={2} variant="text-grid">
-              <FormField
-                label="Annual H-1B Petition Volume"
-                errorText={errors.annual_h1b_volume}
-                id="field-annual-vol"
-              >
-                <Input
-                  id="input-annual-vol"
-                  type="number"
-                  value={values.annual_h1b_volume}
-                  onChange={({ detail }) => set('annual_h1b_volume')(detail.value)}
-                  placeholder="e.g. 50"
-                  inputMode="numeric"
-                />
-              </FormField>
-              <FormField
-                label="Average Attorney Cost Per Petition (USD)"
-                errorText={errors.attorney_fee_per_petition}
-                id="field-attorney-fee"
-              >
-                <Input
-                  id="input-attorney-fee"
-                  type="number"
-                  value={values.attorney_fee_per_petition}
-                  onChange={({ detail }) => set('attorney_fee_per_petition')(detail.value)}
-                  placeholder="e.g. 1500"
-                  inputMode="numeric"
-                />
-              </FormField>
-            </ColumnLayout>
-            <ColumnLayout columns={2} variant="text-grid">
-              <FormField
-                label="Total Full-Time Employees"
-                errorText={errors.total_employees}
-                id="field-total-emp"
-              >
-                <Input
-                  id="input-total-emp"
-                  type="number"
-                  value={values.total_employees}
-                  onChange={({ detail }) => set('total_employees')(detail.value)}
-                  placeholder="e.g. 200"
-                  inputMode="numeric"
-                />
-              </FormField>
-              <FormField
-                label="Current H-1B Employees"
-                errorText={errors.h1b_employees}
-                id="field-h1b-emp"
-              >
-                <Input
-                  id="input-h1b-emp"
-                  type="number"
-                  value={values.h1b_employees}
-                  onChange={({ detail }) => set('h1b_employees')(detail.value)}
-                  placeholder="e.g. 40"
-                  inputMode="numeric"
-                />
-              </FormField>
-            </ColumnLayout>
-            <FormField
-              label="Include Premium Processing?"
-              description="Calculate $2,805 per petition for 15 calendar day processing."
-              id="field-premium"
-            >
-              <Toggle
-                id="toggle-premium"
-                checked={values.premium_processing}
-                onChange={({ detail }) => set('premium_processing')(detail.checked)}
-              >
-                {values.premium_processing ? 'Yes, include premium processing' : 'No premium processing'}
-              </Toggle>
-            </FormField>
-          </SpaceBetween>
-        </Container>
-
-        {/* Prior H1B */}
-        <Container
-          header={<Header variant="h2">Visa History</Header>}
-        >
-          <FormField
-            label="Prior H1B Status"
-            description="Cap-exempt transfers are significantly faster and bypass the lottery."
-            id="field-prior-h1b"
-          >
-            <Toggle
-              id="toggle-prior-h1b"
-              checked={values.prior_h1b}
-              onChange={({ detail }) => set('prior_h1b')(detail.checked)}
-            >
-              {values.prior_h1b
-                ? <StatusIndicator type="success">I have held an H1B before</StatusIndicator>
-                : 'I have not held an H1B before'}
-            </Toggle>
-          </FormField>
-        </Container>
-
-        <Alert type="info" header="How this works">
-          This tool uses a weighted scoring model across 7 key factors used by immigration attorneys.
-          It is for estimation purposes only. Consult a licensed immigration attorney for legal advice.
-        </Alert>
-      </SpaceBetween>
-    </Form>
+              <Alert type="info" header="How this works">
+                This tool uses a weighted scoring model across 7 key factors used by immigration attorneys.
+                It is for estimation purposes only. Consult a licensed immigration attorney for legal advice.
+              </Alert>
+            </SpaceBetween>
+          )
+        }
+      ]}
+    />
   );
 }

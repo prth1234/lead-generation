@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import Container from '@cloudscape-design/components/container';
 import Header from '@cloudscape-design/components/header';
 import SpaceBetween from '@cloudscape-design/components/space-between';
@@ -9,6 +9,10 @@ import Button from '@cloudscape-design/components/button';
 import StatusIndicator from '@cloudscape-design/components/status-indicator';
 import ProgressBar from '@cloudscape-design/components/progress-bar';
 import ExpandableSection from '@cloudscape-design/components/expandable-section';
+import Modal from '@cloudscape-design/components/modal';
+import Input from '@cloudscape-design/components/input';
+import FormField from '@cloudscape-design/components/form-field';
+
 
 function ScoreGauge({ score, label }) {
   const color =
@@ -109,7 +113,92 @@ function SavingsCard({ currentCost, potentialSavings }) {
   );
 }
 
-export default function ResultsDashboard({ result, leadName, onReset }) {
+const genAiStyles = `
+  .sc-fancy-btn {
+    background: linear-gradient(135deg, #0972d3 0%, #8a3ffc 50%, #d43fb6 100%);
+    color: white;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 24px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 12px rgba(138, 63, 252, 0.3);
+    transition: all 0.2s ease-in-out;
+  }
+  .sc-fancy-btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 6px 16px rgba(138, 63, 252, 0.5);
+  }
+  .sc-fancy-btn svg {
+    pointer-events: none;
+  }
+`;
+
+function ScenarioCard({ title, salary, score, isLocked, onUnlock, isMain }) {
+  const displayScore = isLocked ? 88.8 : score.toFixed(1);
+  const color = !isLocked && score >= 70 ? '#1a8f3c' : !isLocked && score >= 45 ? '#d4780b' : !isLocked ? '#d13212' : '#879596';
+  
+  return (
+    <div style={{
+      border: isMain ? '2px solid #0972d3' : '1px solid #e9ebed',
+      borderRadius: '8px',
+      padding: '24px 16px',
+      textAlign: 'center',
+      background: isLocked ? '#f5f9fd' : '#fff',
+      position: 'relative',
+      boxShadow: isMain ? '0 4px 12px rgba(9, 114, 211, 0.15)' : 'none',
+      transform: isMain ? 'scale(1.02)' : 'scale(0.96)',
+      zIndex: isMain ? 10 : 1
+    }}>
+      <div style={{ fontWeight: 700, fontSize: '16px', marginBottom: '8px', color: isMain ? '#0972d3' : '#16191f' }}>{title}</div>
+      <div style={{ fontSize: '14px', color: '#5f6b7a', marginBottom: '24px' }}>Target Salary: ${(salary).toLocaleString()}</div>
+      
+      <div style={{
+        fontSize: '36px',
+        fontWeight: 800,
+        color: color,
+        userSelect: isLocked ? 'none' : 'auto'
+      }}>
+        {displayScore}%
+      </div>
+      <div style={{ fontSize: '12px', color: '#5f6b7a', marginTop: '4px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+        Success Rate
+      </div>
+
+      {isLocked && (
+        <div 
+          onClick={onUnlock}
+          style={{
+            position: 'absolute',
+            top: 0, left: 0, right: 0, bottom: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            alignItems: 'center',
+            background: 'rgba(255, 255, 255, 0.1)',
+            backdropFilter: 'blur(5px)',
+            WebkitBackdropFilter: 'blur(5px)',
+            borderRadius: '8px',
+            cursor: 'pointer',
+            zIndex: 5
+        }}>
+          <button className="sc-fancy-btn">
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor">
+              <path d="M11 6V5a3 3 0 0 0-6 0v1a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zM6 5a2 2 0 0 1 4 0v1H6V5zm3 8H7V8h2v5z"/>
+            </svg>
+            Unlock 
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function ResultsDashboard({ result, formInputs, leadName, onReset }) {
   const { 
     success_rate, 
     label, 
@@ -121,10 +210,30 @@ export default function ResultsDashboard({ result, leadName, onReset }) {
     estimated_platform_savings
   } = result;
 
+  const [scenariosUnlocked, setScenariosUnlocked] = useState(false);
+  const [unlockModalVisible, setUnlockModalVisible] = useState(false);
+  const [unlockEmail, setUnlockEmail] = useState('');
+
+  const targetSalary = formInputs?.target_salary || 100000;
+  const leftSalary = Math.max(0, targetSalary - 20000);
+  const rightSalary = targetSalary + 20000;
+
+  const currentScore = success_rate;
+  const leftScore = Math.max(0, currentScore - 12.5);
+  const rightScore = Math.min(100, currentScore + 7.2);
+
   const alertType = success_rate >= 70 ? 'success' : success_rate >= 45 ? 'warning' : 'error';
+
+  const handleUnlockScenarios = () => {
+    if (unlockEmail.includes('@')) {
+      setScenariosUnlocked(true);
+      setUnlockModalVisible(false);
+    }
+  };
 
   return (
     <SpaceBetween size="l">
+      <style>{genAiStyles}</style>
       <Alert
         type="success"
         header={`Your report is ready, ${leadName}!`}
@@ -134,6 +243,7 @@ export default function ResultsDashboard({ result, leadName, onReset }) {
 
       {/* Score + Salary side by side */}
       <Container
+        id="assessment"
         header={<Header variant="h2">Your H1B Success Assessment</Header>}
       >
         <ColumnLayout columns={2} variant="text-grid">
@@ -150,6 +260,7 @@ export default function ResultsDashboard({ result, leadName, onReset }) {
 
       {/* Key factors */}
       <Container
+        id="factors"
         header={
           <Header
             variant="h2"
@@ -174,6 +285,7 @@ export default function ResultsDashboard({ result, leadName, onReset }) {
 
       {/* Recommendation */}
       <Container
+        id="recommendation"
         header={<Header variant="h2">Personalised Recommendation</Header>}
       >
         <Box variant="p" color="text-body-secondary">
@@ -181,8 +293,54 @@ export default function ResultsDashboard({ result, leadName, onReset }) {
         </Box>
       </Container>
 
+      {/* Advanced Scenario Modeler */}
+      <Container
+        id="scenarios"
+        header={
+          <Header 
+            variant="h2"
+            description="See how changes to target salary critically impact your success probability."
+          >
+            Advanced Salary Scenarios
+          </Header>
+        }
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+          <div style={{ flex: 1 }}>
+            <ScenarioCard 
+              title="Lower Salary Scenario" 
+              salary={leftSalary} 
+              score={leftScore} 
+              isLocked={!scenariosUnlocked} 
+              onUnlock={() => setUnlockModalVisible(true)}
+              isMain={false}
+            />
+          </div>
+          <div style={{ flex: 1.2 }}>
+            <ScenarioCard 
+              title="Current Profile" 
+              salary={targetSalary} 
+              score={currentScore} 
+              isLocked={false} 
+              onUnlock={() => {}}
+              isMain={true}
+            />
+          </div>
+          <div style={{ flex: 1 }}>
+            <ScenarioCard 
+              title="Higher Salary Scenario" 
+              salary={rightSalary} 
+              score={rightScore} 
+              isLocked={!scenariosUnlocked} 
+              onUnlock={() => setUnlockModalVisible(true)}
+              isMain={false}
+            />
+          </div>
+        </div>
+      </Container>
+
       {/* Factor breakdown */}
-      <ExpandableSection headerText="How we calculate your score">
+      <ExpandableSection id="calculation" headerText="How we calculate your score">
         <SpaceBetween size="s">
           <Box variant="p" color="text-body-secondary">
             Our model scores 7 independent factors — each weighted by real-world H1B acceptance data:
@@ -216,6 +374,31 @@ export default function ResultsDashboard({ result, leadName, onReset }) {
           Calculate Again
         </Button>
       </Box>
+
+      {/* Unlock Scenarios Modal */}
+      <Modal
+        visible={unlockModalVisible}
+        onDismiss={() => setUnlockModalVisible(false)}
+        header="Unlock Detailed Scenarios"
+        size="medium"
+        footer={
+          <Box float="right">
+            <Button variant="primary" onClick={handleUnlockScenarios}>Send & Unlock</Button>
+          </Box>
+        }
+      >
+        <SpaceBetween size="m">
+          <Alert type="info">Enter your work email to unlock these hypothetical scenarios. We'll email you the detailed impact analysis.</Alert>
+          <FormField label="Work Email Address">
+            <Input 
+              value={unlockEmail} 
+              onChange={({ detail }) => setUnlockEmail(detail.value)} 
+              placeholder="you@company.com" 
+              type="email"
+            />
+          </FormField>
+        </SpaceBetween>
+      </Modal>
     </SpaceBetween>
   );
 }

@@ -1,124 +1,149 @@
 # H1B Visa Success Rate Calculator — Lead Generation Tool
 
-A full-stack web application that delivers instant value to users by calculating their H1B visa success probability, while capturing leads via a gated result experience.
+A full-stack web application that provides users with an estimated **H1B visa success probability** while capturing qualified leads through a gated results experience.
 
-## 🖥️ Live Demo Flow
-
-1. User fills out the **7-factor assessment form** (salary, education, experience, location, etc.)
-2. Clicks **"Calculate My Chances"** — backend runs the scoring engine
-3. A **lead-gate modal** appears showing a *blurred* score teaser — user enters name & email
-4. Full **results dashboard** unlocks: score gauge, salary range, key factors, personalised recommendation
+The tool delivers immediate value through a structured assessment and unlocks detailed insights after users submit their contact information.
 
 ---
 
-## 🏗️ Tech Stack
+# Application Flow
 
-| Layer     | Technology                                         |
-|-----------|----------------------------------------------------|
-| Frontend  | React 18 + Vite, **AWS Cloudscape Design System**  |
-| Backend   | **FastAPI** (Python 3.9+), Uvicorn ASGI server     |
-| Database  | SQLite via SQLAlchemy (async) + aiosqlite           |
-| Validation| Pydantic v2, email-validator                       |
+1. User completes the **7-factor assessment form** including salary, education, experience, location, and employer characteristics.  
+2. User selects **Calculate My Chances**. The backend scoring engine processes the inputs.  
+3. A **lead-capture modal** appears displaying a blurred score preview, prompting the user to enter their name and email.  
+4. After submission, the **results dashboard** unlocks displaying:
+   - Score gauge
+   - Estimated success probability
+   - Salary competitiveness
+   - Key contributing factors
+   - Personalized recommendation
 
 ---
 
-## 📁 Project Structure
+# Technology Stack
 
-```
+| Layer | Technology |
+|---|---|
+| Frontend | React 18 with Vite |
+| UI Framework | AWS Cloudscape Design System |
+| Backend | FastAPI (Python 3.9+) |
+| Server | Uvicorn ASGI |
+| Database | SQLite using SQLAlchemy (async) with aiosqlite |
+| Validation | Pydantic v2 and email-validator |
+
+---
+
+# Project Structure
+
 Lead-generation/
 ├── backend/
-│   ├── main.py          # FastAPI app, routes
-│   ├── calculator.py    # H1B scoring engine (pure Python)
-│   ├── schemas.py       # Pydantic request/response models
-│   ├── database.py      # SQLAlchemy async setup + Lead model
+│   ├── main.py
+│   ├── calculator.py
+│   ├── schemas.py
+│   ├── database.py
 │   └── requirements.txt
 │
 ├── frontend/
 │   ├── src/
-│   │   ├── App.jsx                    # Main orchestrator (form → gate → results)
+│   │   ├── App.jsx
 │   │   ├── components/
-│   │   │   ├── CalculatorForm.jsx     # 7-factor input form
-│   │   │   ├── LeadGateModal.jsx      # Blurred score + lead capture
-│   │   │   └── ResultsDashboard.jsx   # Score gauge, salary card, factors
-│   │   └── services/api.js            # Axios API client
-│   ├── .env                           # VITE_API_URL
+│   │   │   ├── CalculatorForm.jsx
+│   │   │   ├── LeadGateModal.jsx
+│   │   │   └── ResultsDashboard.jsx
+│   │   └── services/api.js
+│   ├── .env
 │   └── package.json
 │
 └── README.md
-```
+
+**Component responsibilities**
+
+- `CalculatorForm.jsx` – Collects user input across seven scoring parameters  
+- `LeadGateModal.jsx` – Captures name and email before revealing results  
+- `ResultsDashboard.jsx` – Displays the calculated success score and insights  
+- `calculator.py` – Implements the scoring algorithm  
+- `database.py` – Handles database connection and lead storage  
 
 ---
 
-## 🚀 Setup Instructions
+# Setup Instructions
 
-### Prerequisites
+## Prerequisites
 
-- **Python 3.9+**
-- **Node.js 18+** and npm
+- Python 3.9 or later  
+- Node.js 18 or later  
+- npm  
 
 ---
 
-### Backend
+# Backend Setup
 
 ```bash
 cd backend
 
-# Create virtual environment
 python3 -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+source .venv/bin/activate
 
-# Install dependencies
 pip install -r requirements.txt
 
-# Start the server (auto-reloads on code changes)
 uvicorn main:app --reload --port 8000
-```
 
-Backend will be available at: **http://localhost:8000**
-Interactive API docs: **http://localhost:8000/docs**
+Backend URL:
 
----
+http://localhost:8000
 
-### Frontend
+Interactive API documentation:
 
-```bash
+http://localhost:8000/docs
+
+
+⸻
+
+Frontend Setup
+
 cd frontend
 
-# Install dependencies
 npm install
-
-# Start the dev server
 npm run dev
-```
 
-Frontend will be available at: **http://localhost:5173**
+Frontend URL:
 
----
+http://localhost:5173
 
-### Environment Variables
 
-`frontend/.env`:
-```
+⸻
+
+Environment Variables
+
+Create frontend/.env:
+
 VITE_API_URL=http://localhost:8000
-```
-Change this if your backend runs on a different host/port.
 
----
+Update the value if the backend runs on a different host or port.
 
-## 🔌 API Endpoints
+⸻
 
-| Method | Endpoint        | Description                                      |
-|--------|-----------------|--------------------------------------------------|
-| GET    | `/`             | Health check                                     |
-| GET    | `/health`       | Health status                                    |
-| POST   | `/calculate`    | Run scorer — returns preview result              |
-| POST   | `/submit-lead`  | Capture lead + return full result                |
-| GET    | `/admin/leads`  | List all captured leads (admin only)             |
-| GET    | `/docs`         | Swagger interactive API documentation            |
+API Endpoints
 
-### POST `/calculate` — Request body
+Method	Endpoint	Description
+GET	/	Health check
+GET	/health	Service health status
+POST	/calculate	Runs scoring engine and returns preview result
+POST	/submit-lead	Stores lead data and returns full results
+GET	/admin/leads	Retrieves all stored leads
+GET	/docs	Swagger API documentation
 
-```json
+
+⸻
+
+Example Request — Calculation
+
+Endpoint:
+
+POST /calculate
+
+Request body:
+
 {
   "current_salary": 95000,
   "target_salary": 120000,
@@ -129,94 +154,138 @@ Change this if your backend runs on a different host/port.
   "employer_size": "large",
   "prior_h1b": false
 }
-```
 
-### POST `/submit-lead` — Request body
 
-```json
+⸻
+
+Example Request — Lead Submission
+
+Endpoint:
+
+POST /submit-lead
+
+Request body:
+
 {
   "name": "Alex Johnson",
   "email": "alex@company.com",
-  "inputs": { /* same as above */ }
+  "inputs": {}
 }
-```
 
----
 
-## 🧮 Scoring Model
+⸻
 
-The calculator uses a **weighted 7-factor model** (0–100 scale):
+Scoring Model
 
-| Factor                  | Max Points | Notes                              |
-|-------------------------|------------|------------------------------------|
-| Education Level         | 28         | Ph.D. > Master's > Bachelor's      |
-| Job Role / Specialty    | 20         | STEM roles score highest           |
-| Target Location         | 18         | SF/NYC/Seattle = max               |
-| Employer Size           | 14         | Large corps = better credibility   |
-| Years of Experience     | 14         | Diminishing returns after 10 yrs   |
-| Prior H1B Status        | 6          | Bonus — cap-exempt possible        |
-| Salary Competitiveness  | 4          | Target must meet prevailing wage   |
+The calculator uses a weighted seven-factor scoring system ranging from 0 to 100.
 
-**Score thresholds:**
-- 🟢 **High** (≥70): Highly competitive petition
-- 🟡 **Medium** (45–69): Reasonable probability
-- 🔴 **Low** (<45): Consider other visa paths
+Factor	Max Points	Notes
+Education Level	28	PhD > Master’s > Bachelor’s
+Job Role / Specialty	20	STEM roles score highest
+Target Location	18	Major tech hubs score highest
+Employer Size	14	Larger employers carry higher credibility
+Years of Experience	14	Returns diminish after 10 years
+Prior H1B Status	6	Indicates familiarity with visa process
+Salary Competitiveness	4	Must meet prevailing wage standards
 
----
+Score Interpretation
 
-## 💾 Lead Storage
+Score Range	Category	Meaning
+70+	High	Highly competitive petition
+45–69	Medium	Moderate probability
+Below 45	Low	Consider alternative visa options
 
-Leads are stored in **SQLite** (`backend/leads.db`) with the following schema:
 
-| Column         | Type    | Description                        |
-|----------------|---------|------------------------------------|
-| id             | Integer | Auto-increment primary key         |
-| name           | String  | Lead's full name                   |
-| email          | String  | Work email (indexed, de-duped)     |
-| inputs         | JSON    | All form inputs                    |
-| result_score   | Float   | Calculated success rate            |
-| result_label   | String  | "High" / "Medium" / "Low"         |
-| created_at     | DateTime| UTC timestamp                      |
+⸻
 
-View all captured leads:
-```
-GET http://localhost:8000/admin/leads
-```
+Lead Storage Schema
 
----
+Leads are stored in the SQLite database backend/leads.db.
 
-## 🎨 Design Decisions & Assumptions
+Column	Type	Description
+id	Integer	Primary key
+name	String	Full name
+email	String	Lead email address
+inputs	JSON	User assessment inputs
+result_score	Float	Calculated success probability
+result_label	String	High / Medium / Low
+created_at	DateTime	Record creation timestamp
 
-### Why Cloudscape Design System?
-Cloudscape is AWS's production-grade design system — battle-tested for data-heavy, enterprise applications. It provides accessible, responsive components out of the box without CSS customisation overhead.
+All leads can be viewed through:
 
-### Why SQLite?
-SQLite requires zero infrastructure setup, is file-based (zero configuration), and is perfect for development and small-to-medium production loads. Migrating to PostgreSQL requires only changing `DATABASE_URL` in `database.py`.
+GET /admin/leads
 
-### Two-step API design
-- `/calculate` runs the scorer first (before lead capture) so the blurred teaser score is *real*
-- `/submit-lead` re-runs the scorer server-side to prevent result spoofing from the client
 
-### Lead gate UX
-The blurred score intentionally creates curiosity without feeling forced — the user has *already invested* time in the form, making the name/email trade-off feel fair.
+⸻
 
-### Email de-duplication
-If the same email submits again with different inputs, the existing lead record is updated rather than duplicated.
+Design Decisions
 
----
+Cloudscape Design System
 
-## 📦 Building for Production
+Selected for:
+	•	Production-grade UI components
+	•	Built-in accessibility
+	•	Consistent enterprise interface patterns
 
-```bash
-# Frontend
-cd frontend && npm run build   # outputs to frontend/dist/
+This eliminates the need for extensive custom styling while ensuring a professional interface.
 
-# Backend
-# Deploy with: uvicorn main:app --host 0.0.0.0 --port 8000 --workers 4
-```
+⸻
 
----
+SQLite Database
 
-## ⚠️ Disclaimer
+SQLite was chosen because:
+	•	It requires no infrastructure setup
+	•	It is file-based and easy to deploy
+	•	It is suitable for development and moderate workloads
 
-This tool provides **estimates only** and does not constitute legal advice. Always consult a licensed immigration attorney before filing an H1B petition.
+Migration to PostgreSQL only requires updating the database connection string.
+
+⸻
+
+Two-Step Calculation Architecture
+
+Two endpoints separate the user journey:
+
+/calculate
+	•	Runs the scoring engine before lead capture
+	•	Enables a realistic score preview
+
+/submit-lead
+	•	Recomputes the score server-side
+	•	Prevents client-side result manipulation
+
+⸻
+
+Lead Gate Strategy
+
+The lead gate appears after the user completes the assessment. At this stage, the user has already invested time, making the request for contact details a natural exchange for detailed insights.
+
+⸻
+
+Email Deduplication
+
+If the same email submits multiple assessments:
+	•	The existing lead record is updated
+	•	Duplicate records are avoided
+
+⸻
+
+Production Build
+
+Frontend build:
+
+cd frontend
+npm run build
+
+Backend deployment example:
+
+uvicorn main:app --host 0.0.0.0 --port 8000 --workers 4
+
+
+⸻
+
+Disclaimer
+
+This tool provides probability estimates for informational purposes only and does not constitute legal advice.
+Users should consult a licensed immigration attorney before filing an H1B petition.
+
